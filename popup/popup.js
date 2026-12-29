@@ -28,6 +28,7 @@ const compressObsolete   = document.getElementById('compress-obsolete');
 const compressCorrection = document.getElementById('compress-correction');
 // Buttons
 const btnCapture    = document.getElementById('btn-capture');
+const btnRecapture  = document.getElementById('btn-recapture');
 const btnCopy       = document.getElementById('btn-copy');
 const btnClear      = document.getElementById('btn-clear');
 const toast         = document.getElementById('toast');
@@ -48,31 +49,38 @@ const PLATFORM_META = {
 
 // ── Button handlers ───────────────────────────────────────────
 
-btnCapture.addEventListener('click', async () => {
-  btnCapture.classList.add('loading');
-  btnCapture.querySelector('.btn-icon').textContent = '⏳';
-  btnCapture.disabled = true;
+async function runCapture(triggerBtn) {
+  const iconEl = triggerBtn.querySelector('.btn-icon') ?? triggerBtn.querySelector('span');
+  const prevIcon = iconEl?.textContent;
+  triggerBtn.classList.add('loading');
+  if (iconEl) iconEl.textContent = '⏳';
+  triggerBtn.disabled = true;
+  setStatus('loading', 'Capturing conversation…');
 
   const res = await bgMessage({ type: 'TRIGGER_CAPTURE' });
 
-  btnCapture.classList.remove('loading');
-  btnCapture.querySelector('.btn-icon').textContent = '⚡';
-  btnCapture.disabled = false;
+  triggerBtn.classList.remove('loading');
+  if (iconEl && prevIcon) iconEl.textContent = prevIcon;
+  triggerBtn.disabled = false;
 
   if (res?.ok) {
-    setStatus('loading', `Capturing from ${res.platform}…`);
-    setTimeout(async () => {
-      const ctx = await bgMessage({ type: 'GET_CONTEXT' });
-      renderContext(ctx?.context ?? null);
-      if (ctx?.context) {
-        showToast(`✅ Captured! Now switch to another AI and click Copy.`, 'success');
-      }
-    }, 1200);
+    const ctx = await bgMessage({ type: 'GET_CONTEXT' });
+    await renderContext(ctx?.context ?? null);
+    if (ctx?.context?.messages?.length) {
+      showToast(`✅ Captured ${ctx.context.messages.length} msg${ctx.context.messages.length !== 1 ? 's' : ''} from ${res.platform}!`, 'success');
+    } else {
+      setStatus('error', 'No messages saved');
+      showToast('Captured, but no messages remained after compression.', 'error');
+    }
   } else {
-    showToast(res?.error ?? 'Capture failed — make sure you\'re on Claude, ChatGPT, or Gemini', 'error');
-    setStatus('error', res?.error ?? 'Capture failed');
+    const msg = res?.error ?? 'Capture failed — make sure you\'re on Claude, ChatGPT, or Gemini';
+    showToast(msg, 'error');
+    setStatus('error', res?.count === 0 ? 'No messages found' : 'Capture failed');
   }
-});
+}
+
+btnCapture.addEventListener('click', () => runCapture(btnCapture));
+btnRecapture?.addEventListener('click', () => runCapture(btnRecapture));
 
 btnCopy.addEventListener('click', async () => {
   const ctx = await bgMessage({ type: 'GET_CONTEXT' });
@@ -115,6 +123,7 @@ async function renderContext(ctx) {
     delete step1El.dataset.done;
     delete step2El.dataset.active;
     delete step2El.dataset.done;
+    step1El.querySelector('.step-num').textContent = '1';
     setStatus('idle', 'Ready to capture');
     return;
   }

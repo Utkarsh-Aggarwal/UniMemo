@@ -326,6 +326,11 @@ function stage3GreedySelect(messages, budgetBytes) {
     // Continue scanning — a smaller message later may still fit
   }
 
+  // Never drop the entire conversation when the top message exceeds budgetBytes
+  if (selected.length === 0 && sorted.length > 0) {
+    selected.push(sorted[0]);
+  }
+
   // Re-sort selected set by original index to restore conversational order
   selected.sort((a, b) => a._origIdx - b._origIdx);
 

@@ -561,6 +561,12 @@ body {
   color: var(--danger);
 }
 
+#btn-recapture:hover:not(:disabled) {
+  background: rgba(124,111,224,0.14);
+  border-color: rgba(124,111,224,0.45);
+  color: var(--accent-hover);
+}
+
 /* Disabled */
 .btn:disabled {
   opacity: 0.38;

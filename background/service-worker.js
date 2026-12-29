@@ -60,20 +60,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           }
 
           // Content scripts are injected by manifest — send CAPTURE_NOW directly.
-          // Fall back to manual injection if the content script isn't ready yet.
+          // Fall back to manual injection if the tab was open before install/reload.
+          let captureRes;
           try {
-            await chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_NOW' });
+            captureRes = await chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_NOW' });
           } catch (_) {
-            // Page was open before extension loaded — inject now
-            await chrome.scripting.executeScript({
-              target: { tabId: tab.id },
-              files:  [`content/${platformInfo.key}-scraper.js`]
-            });
-            await new Promise(r => setTimeout(r, 500));
-            await chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_NOW' });
+            try {
+              await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                files:  [`content/${platformInfo.key}-scraper.js`]
+              });
+              await new Promise(r => setTimeout(r, 200));
+              captureRes = await chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_NOW' });
+            } catch (injectErr) {
+              sendResponse({
+                ok: false,
+                error: `Could not connect to ${platformInfo.display}. Refresh the tab and try again.`
+              });
+              break;
+            }
           }
 
-          sendResponse({ ok: true, platform: platformInfo.display });
+          if (!captureRes?.ok) {
+            sendResponse({
+              ok: false,
+              count: captureRes?.count ?? 0,
+              platform: platformInfo.display,
+              error: captureRes?.error ?? `No messages found on ${platformInfo.display}.`
+            });
+            break;
+          }
+
+          sendResponse({
+            ok: true,
+            count: captureRes.count,
+            platform: platformInfo.display,
+            strategy: captureRes.strategy
+          });
           break;
         }
 

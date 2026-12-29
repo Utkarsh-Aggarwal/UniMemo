@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UniMemo — AI Context Bridge</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -17,7 +14,7 @@
       <span class="logo-icon">🔗</span>
       <span class="logo-text">UniMemo</span>
     </div>
-    <span class="tagline">AI Context Bridge</span>
+    <span class="tagline">100% Local · Private</span>
   </header>
 
   <!-- ── Workflow Steps ──────────────────────────────────── -->
@@ -50,7 +47,8 @@
     <div class="empty-state" id="empty-state" hidden>
       <div class="empty-icon">💬</div>
       <p class="empty-title">No context captured yet</p>
-      <p class="empty-sub">Open a conversation on Claude, ChatGPT, or Gemini,<br>then click <strong>Capture</strong> below.</p>
+      <p class="empty-sub">Open a chat on Claude, ChatGPT, Gemini, Perplexity, DeepSeek, or Grok, pick how much to keep below, then click <strong>Capture</strong>.</p>
+      <p class="shortcut-hint">Shortcut: <kbd>Alt+Shift+U</kbd></p>
     </div>
 
     <!-- ── Context Card ─────────────────────────────────── -->
@@ -63,21 +61,20 @@
           <span id="platform-name">Platform</span>
         </div>
         <div class="card-meta">
-          <span class="msg-count" id="msg-count">0 messages</span>
+          <div class="meta-badges">
+            <span class="token-count" id="token-count" title="Estimated tokens">~0 tok</span>
+            <span class="msg-count" id="msg-count">0 msgs</span>
+          </div>
           <span class="captured-time" id="captured-time">–</span>
         </div>
       </div>
 
-      <!-- Compression Stats Bar -->
+      <!-- Compact Stats Bar (shown when slider < 100%) -->
       <div class="compression-bar" id="compression-bar" hidden>
-        <div class="compression-label">
-          <span class="compress-icon">🗜</span>
-          <span>CSGC Compression</span>
-        </div>
         <div class="compress-stats">
           <span class="compress-badge savings" id="compress-savings">–% saved</span>
-          <span class="compress-badge obsolete" id="compress-obsolete" title="Obsolete facts detected">⬇0 obsolete</span>
-          <span class="compress-badge correction" id="compress-correction" title="Corrections boosted">⬆0 corrections</span>
+          <span class="compress-badge obsolete" id="compress-obsolete" title="Outdated facts down-weighted">⬇0 obs</span>
+          <span class="compress-badge correction" id="compress-correction" title="Corrections boosted">⬆0 corr</span>
         </div>
       </div>
 
@@ -89,15 +86,43 @@
 
     </div>
 
+    <!-- ── Review Nudge (after 3 transfers) ─────────────── -->
+    <div class="review-nudge" id="review-nudge" hidden>
+      <span>Enjoying UniMemo?</span>
+      <a class="review-link" href="https://chromewebstore.google.com/search/UniMemo" target="_blank" rel="noopener noreferrer">Leave a review ★</a>
+      <button class="review-dismiss" id="review-dismiss" type="button" title="Dismiss">×</button>
+    </div>
+
   </main>
 
   <!-- ── Action Area ───────────────────────────────────── -->
   <footer class="footer">
 
+    <!-- Always-available size slider (choose before OR after capture) -->
+    <div class="slider-bar">
+      <div class="slider-header">
+        <label class="slider-label" for="size-slider">Keep</label>
+        <span class="slider-value" id="size-value">100% (Full)</span>
+      </div>
+      <input
+        type="range"
+        id="size-slider"
+        class="size-slider"
+        min="20"
+        max="100"
+        step="10"
+        value="100"
+      />
+      <div class="slider-ticks">
+        <span>20%</span>
+        <span>60%</span>
+        <span>100% Full</span>
+      </div>
+    </div>
+
     <!-- Step 1 panel -->
     <div class="action-panel" id="panel-step1">
-      <div class="panel-label">Step 1 · On your current AI tab</div>
-      <button class="btn btn-primary btn-full" id="btn-capture">
+      <button class="btn btn-primary btn-full" id="btn-capture" type="button">
         <span class="btn-icon">⚡</span>
         <span>Capture This Conversation</span>
       </button>
@@ -105,20 +130,47 @@
 
     <!-- Step 2 panel (shown after capture) -->
     <div class="action-panel" id="panel-step2" hidden>
-      <div class="panel-label">Step 2 · Now switch to another AI &amp; paste</div>
+
+      <!-- Instruction preset chips -->
+      <div class="preset-row" role="group" aria-label="Closing instruction">
+        <button class="preset-btn" data-preset="continue" type="button">Continue</button>
+        <button class="preset-btn" data-preset="summarize" type="button">Summarize</button>
+        <button class="preset-btn" data-preset="code" type="button">Code</button>
+        <button class="preset-btn" data-preset="review" type="button">Critique</button>
+      </div>
+
+      <!-- Primary actions -->
       <div class="btn-row">
-        <button class="btn btn-accent btn-full" id="btn-copy">
-          <span class="btn-icon">📋</span>
-          <span>Copy &amp; Switch AI</span>
+        <button class="btn btn-accent btn-full" id="btn-inject" type="button" title="Insert directly into the open AI chat box">
+          <span class="btn-icon">⤵</span>
+          <span>Paste Here</span>
         </button>
-        <button class="btn btn-ghost btn-icon-only" id="btn-recapture" title="Capture current tab again">
+        <button class="btn btn-secondary" id="btn-copy" type="button" title="Copy formatted context to clipboard">
+          <span class="btn-icon">📋</span>
+          <span>Copy</span>
+        </button>
+        <button class="btn btn-ghost btn-icon-only" id="btn-recapture" type="button" title="Capture current tab again">
           <span>⚡</span>
         </button>
-        <button class="btn btn-ghost btn-icon-only" id="btn-clear" title="Clear saved context">
+        <button class="btn btn-ghost btn-icon-only" id="btn-clear" type="button" title="Clear saved context">
           <span>🗑</span>
         </button>
       </div>
-      <p class="panel-hint">Paste with <kbd>⌘V</kbd> in the new AI chat</p>
+
+      <!-- Open & Paste target chips -->
+      <div class="open-row">
+        <span class="open-label">Open &amp; paste:</span>
+        <button class="open-chip" data-target="claude" type="button">🟠 Claude</button>
+        <button class="open-chip" data-target="chatgpt" type="button">🟢 ChatGPT</button>
+        <button class="open-chip" data-target="gemini" type="button">🔵 Gemini</button>
+      </div>
+
+    </div>
+
+    <!-- Subtle footer links -->
+    <div class="footer-links">
+      <span class="footer-meta"><kbd>Alt+Shift+U</kbd> quick capture</span>
+      <a class="report-link" href="https://github.com/Utkarsh-Aggarwal/UniMemo/issues/new?title=Site+capture+issue" target="_blank" rel="noopener noreferrer">Report broken site</a>
     </div>
 
   </footer>

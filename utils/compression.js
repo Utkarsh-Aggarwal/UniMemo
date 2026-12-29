@@ -443,12 +443,24 @@ export async function csgcCompress(messages, budgetRatio = CSGC_CONFIG.BUDGET_RA
 }
 
 /**
- * Decompresses a stored CSGC payload back to a message array.
+ * Lossless DEFLATE compression for storing the full conversation compactly.
+ *
+ * @param {Array<{role: string, content: string}>} messages
+ * @returns {Promise<string>} Base64-encoded DEFLATE payload
+ */
+export async function deflateMessages(messages) {
+  if (!messages || messages.length === 0) return '';
+  return deflate(JSON.stringify(messages));
+}
+
+/**
+ * Decompresses a stored CSGC or lossless payload back to a message array.
  *
  * @param {string} compressed - Base64-encoded DEFLATE payload
  * @returns {Promise<Array<{role: string, content: string}>>}
  */
 export async function csgcDecompress(compressed) {
+  if (!compressed) return [];
   const json = await inflate(compressed);
   return JSON.parse(json);
 }

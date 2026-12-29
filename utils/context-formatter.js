@@ -7,10 +7,36 @@
  * Platform display config
  */
 const PLATFORM_META = {
-  Claude:  { emoji: '🟠', color: '#D97757' },
-  ChatGPT: { emoji: '🟢', color: '#10A37F' },
-  Gemini:  { emoji: '🔵', color: '#4285F4' },
-  default: { emoji: '🤖', color: '#888888' }
+  Claude:     { emoji: '🟠', color: '#D97757' },
+  ChatGPT:    { emoji: '🟢', color: '#10A37F' },
+  Gemini:     { emoji: '🔵', color: '#4285F4' },
+  Perplexity: { emoji: '🟣', color: '#20808D' },
+  DeepSeek:   { emoji: '🐋', color: '#4D6BFE' },
+  Grok:       { emoji: '⚫', color: '#A3A3A3' },
+  default:    { emoji: '🤖', color: '#888888' }
+};
+
+export const INSTRUCTION_PRESETS = {
+  continue: {
+    label: 'Continue',
+    build: (platform) =>
+      `The above is my conversation history from ${platform}. Please read it and continue helping me from where we left off.`,
+  },
+  summarize: {
+    label: 'Summarize',
+    build: (platform) =>
+      `The above is my conversation history from ${platform}. Summarize the key decisions, facts, and open questions first, then ask how I want to proceed.`,
+  },
+  code: {
+    label: 'Code',
+    build: (platform) =>
+      `The above is my coding conversation from ${platform}. Keep the same tech stack and decisions, and continue implementing from the last step.`,
+  },
+  review: {
+    label: 'Critique',
+    build: (platform) =>
+      `The above is my conversation history from ${platform}. Critically review the latest approach, spot flaws or edge cases, and suggest improvements.`,
+  },
 };
 
 /**
@@ -19,16 +45,18 @@ const PLATFORM_META = {
  *
  * @param {Object} ctx - Context object from storage
  * @param {Array}  ctx.messages    - [{role, content}]
- * @param {string} ctx.platform    - 'Claude' | 'ChatGPT' | 'Gemini'
+ * @param {string} ctx.platform    - 'Claude' | 'ChatGPT' | 'Gemini' | ...
  * @param {number} ctx.capturedAt  - Unix timestamp (ms)
+ * @param {string} [instructionKey] - 'continue' | 'summarize' | 'code' | 'review'
  * @returns {string} Formatted prompt string
  */
-export function formatContext(ctx) {
+export function formatContext(ctx, instructionKey = 'continue') {
   if (!ctx || !ctx.messages?.length) return '';
 
   const meta      = PLATFORM_META[ctx.platform] ?? PLATFORM_META.default;
   const date      = new Date(ctx.capturedAt).toLocaleString();
   const msgCount  = ctx.messages.length;
+  const preset    = INSTRUCTION_PRESETS[instructionKey] ?? INSTRUCTION_PRESETS.continue;
 
   const lines = [];
 
@@ -50,7 +78,7 @@ export function formatContext(ctx) {
   // ── Injection prompt ──────────────────────────────────────
   lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
   lines.push('📌 CONTINUE FROM HERE:');
-  lines.push(`The above is my conversation history from ${ctx.platform}. Please read it and continue helping me from where we left off.`);
+  lines.push(preset.build(ctx.platform));
   lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
 
   return lines.join('\n');

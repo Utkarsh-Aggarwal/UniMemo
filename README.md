@@ -2,15 +2,16 @@
 
 # 🧠 UniMemo
 
-### *One memory, across every AI.*
+### *100% Local. Private AI Memory Across Every Chatbot.*
 
-**UniMemo** is a browser extension that gives your AI assistants a unified, persistent memory — so your conversations with ChatGPT, Claude, and Gemini finally talk to each other.
+**UniMemo** is a **100% local, privacy-first** Chrome extension that lets you transfer your AI conversations across **Claude, ChatGPT, Gemini, Perplexity, DeepSeek, and Grok** — with **zero servers, zero accounts, zero tracking, and zero external requests**. Your chats never leave your browser.
 
 <br/>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21227878.svg)](https://doi.org/10.5281/zenodo.21227878)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20Extension-yellow)
+![Privacy](https://img.shields.io/badge/privacy-100%25%20local-success)
 ![Status](https://img.shields.io/badge/status-active%20research-brightgreen)
 
 </div>
@@ -33,10 +34,12 @@ UniMemo runs quietly in your browser, capturing your conversations across platfo
 
 | Capability | Description |
 |---|---|
-| 🔗 **Cross-Platform Context** | Scrapes and unifies conversations from ChatGPT, Claude, and Gemini |
-| 🧩 **Entity Tracking** | Extracts and tracks key entities — names, dates, decisions, code choices |
-| ⚡ **Smart Compression** | Injects only what matters into your next session, within token budget |
-| 🔄 **Supersession Awareness** | Knows when you've corrected yourself and preserves the *updated* fact |
+| 🔒 **100% Local & Private** | Everything runs inside your browser (`chrome.storage.local`). Zero servers, zero telemetry, zero external font/API calls. |
+| 🔗 **Cross-Platform Context** | Captures and transfers chats across Claude, ChatGPT, Gemini, Perplexity, DeepSeek, and Grok |
+| 🎚 **20%–100% Keep Slider** | Choose `100% (Full)` or compact down to any percentage before or after capturing |
+| ⚡ **One-Click Paste & Open** | Inject directly into the active chat box, copy to clipboard, or open Claude/ChatGPT/Gemini and auto-paste |
+| 💻 **Code-Block Safe** | Preserves `<pre>` blocks as Markdown fenced code blocks with indentation |
+| 🔄 **Correction-Aware** | Under the hood, CSGC down-weights outdated facts and boosts corrections when compacting |
 
 ---
 
@@ -44,14 +47,14 @@ UniMemo runs quietly in your browser, capturing your conversations across platfo
 
 UniMemo is built around three core components:
 
-**1. Platform Scrapers** (`content/`)
-Lightweight content scripts for ChatGPT, Claude, and Gemini that extract conversation turns in real time without storing any data externally.
+**1. Universal Hybrid Scraper** (`content/universal-scraper.js`)
+One shared engine with fast per-site selector configs (Claude, ChatGPT, Gemini, Perplexity, DeepSeek, Grok), SPA visibility filtering, code-block preservation, and a structural DOM fallback when sites change their layout. No background auto-overwrite — capture happens only when you click Capture or press `Alt+Shift+U`.
 
 **2. Service Worker** (`background/service-worker.js`)
-A persistent background process that orchestrates context collection, entity resolution, and compression across tabs.
+Handles local storage (up to 200 messages compressed with native DEFLATE), the `20%–100%` Keep slider, toolbar badge counts, keyboard shortcut, direct DOM injection, and Open & Paste.
 
 **3. CSGC Compression Engine** (`utils/compression.js`)
-Our custom compression algorithm (described below) that intelligently selects which parts of your history to carry forward — prioritising corrections over obsolete facts, entities over filler, and recency where it matters.
+Our custom compression algorithm (described below) that activates whenever your slider is below `100%` — prioritising corrections over obsolete facts, entities over filler, and recency where it matters.
 
 ---
 
@@ -95,9 +98,7 @@ UniMemo/
 ├── background/
 │   └── service-worker.js       # Orchestrates context & compression
 ├── content/
-│   ├── chatgpt-scraper.js      # ChatGPT conversation extractor
-│   ├── claude-scraper.js       # Claude conversation extractor
-│   └── gemini-scraper.js       # Gemini conversation extractor
+│   └── universal-scraper.js    # Hybrid scraper (6 AI sites + fallback)
 ├── popup/
 │   ├── popup.html              # Extension popup UI
 │   ├── popup.css               # Popup styles

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "UniMemo — AI Context Bridge",
   "short_name": "UniMemo",
-  "version": "1.2.0",
-  "description": "100% local & private. Transfer AI chats across Claude, ChatGPT, Gemini, Perplexity, DeepSeek & Grok. Zero servers or tracking.",
+  "version": "1.2.1",
+  "description": "100% local & private. Capture and transfer AI chat context between major chatbots in one click. Zero servers or tracking.",
   "icons": {
     "16":  "icons/icon-16.png",
     "48":  "icons/icon-48.png",
